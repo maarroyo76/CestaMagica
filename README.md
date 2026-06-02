@@ -226,8 +226,8 @@ Copiar `.env` y ajustar los valores. El archivo es leído por `python-decouple`.
 
 ```bash
 # 1. Clonar el repositorio
-git clone <url-del-repo>
-cd cestamagica_rebuild
+git clone github.com/maarroyo76/CestaMagica
+cd CestaMagica
 
 # 2. Crear y activar entorno virtual
 python -m venv venv
