@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Carrito | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
+
+  <h1 class="font-display text-3xl font-bold text-verde mb-8">Tu Carrito</h1>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <!-- Items del carrito -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-6 relative">
+
+        <!-- Loading overlay HTMX -->
+        <div id="cart-loading"
+             class="htmx-indicator absolute inset-0 bg-white/70 rounded-2xl flex items-center justify-center z-10 pointer-events-none">
+          <div class="w-6 h-6 border-2 border-verde border-t-transparent rounded-full animate-spin"></div>
+        </div>
+
+        <div id="cart-items">
+          {% include "partials/cart_items.html" %}
+        </div>
+
+      </div>
+
+      <a href="{% url 'catalog:productos' %}" class="inline-block mt-4 text-sm text-tierra hover:underline">
+        ← Seguir comprando
+      </a>
+    </div>
+
+    <!-- Resumen y acciones -->
+    <div class="lg:col-span-1">
+      <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-6 sticky top-24"
+           x-data="cartSummary()"
+           @cart-updated.window="actualizar($event.detail)">
+
+        <h2 class="font-display text-xl font-bold text-verde mb-4">Resumen</h2>
+
+        <div class="space-y-3 pb-4 border-b border-verde/10 mb-4">
+          <div class="flex justify-between text-sm text-verde/70">
+            <span>Productos</span>
+            <span x-text="totalItems + ' item' + (totalItems !== 1 ? 's' : '')">{{ cart.total_items }} items</span>
+          </div>
+          <div class="flex justify-between font-bold text-verde text-lg">
+            <span>Total</span>
+            <span x-text="'$' + total.toLocaleString('es-CL')">
+              ${{ total|intcomma }}
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          {% if cart.items.count > 0 %}
+            {% if user.is_authenticated %}
+              <a href="{% url 'orders:confirmar_pedido' %}"
+                 class="block w-full py-3 bg-verde text-white font-semibold rounded-2xl hover:bg-verde-dark transition-colors text-center shadow-md">
+                Finalizar compra →
+              </a>
+            {% else %}
+              <a href="{% url 'account_login' %}?next={% url 'orders:confirmar_pedido' %}"
+                 class="block w-full py-3 bg-verde text-white font-semibold rounded-2xl hover:bg-verde-dark transition-colors text-center shadow-md">
+                Iniciar sesión para comprar
+              </a>
+            {% endif %}
+
+            <form method="POST" action="{% url 'cart:clear_cart' %}"
+                  hx-post="{% url 'cart:clear_cart' %}"
+                  hx-target="#cart-items"
+                  hx-swap="innerHTML">
+              {% csrf_token %}
+              <button type="submit"
+                      class="w-full py-2.5 border border-red-200 text-red-400 text-sm font-medium rounded-2xl hover:bg-red-50 transition-colors">
+                Vaciar carrito
+              </button>
+            </form>
+          {% else %}
+            <p class="text-center text-sm text-verde/50 py-4">Agrega productos para continuar.</p>
+          {% endif %}
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-verde/10 flex items-center gap-2 text-xs text-verde/40">
+          <span>🔒</span>
+          <span>Pago seguro con Webpay</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+function cartSummary() {
+  return {
+    total: {{ total }},
+    totalItems: {{ cart.total_items }},
+
+    actualizar(detail) {
+      const count = detail.value ?? detail;
+      if (typeof count === 'number') {
+        this.totalItems = count;
+      }
+    }
+  }
+}
+</script>
+{% endblock %}

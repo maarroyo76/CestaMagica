@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block titulo %}Editar Perfil | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-10 sm:px-6">
+
+  <div class="flex items-center gap-3 mb-8">
+    <a href="{% url 'accounts:perfil' %}" class="text-verde/50 hover:text-verde transition-colors text-sm">← Volver</a>
+    <h1 class="font-display text-3xl font-bold text-verde">Editar Perfil</h1>
+  </div>
+
+  <!-- ── Datos personales ── -->
+  <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-6 mb-6">
+    <h2 class="font-semibold text-verde mb-5">Datos personales</h2>
+
+    <form method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <!-- Teléfono -->
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-verde/70 mb-1" for="{{ form.telefono.id_for_label }}">
+          Teléfono
+        </label>
+        <input
+          type="text"
+          name="{{ form.telefono.html_name }}"
+          id="{{ form.telefono.id_for_label }}"
+          value="{{ form.telefono.value|default:'' }}"
+          placeholder="+56 9 XXXX XXXX"
+          class="w-full rounded-xl border border-verde/20 bg-crema/30 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30
+                 {% if form.telefono.errors %}border-red-400{% endif %}"
+        />
+        {% for error in form.telefono.errors %}
+          <p class="text-xs text-red-500 mt-1">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <!-- Avatar -->
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-verde/70 mb-1" for="{{ form.avatar.id_for_label }}">
+          Foto de perfil <span class="text-verde/40">(opcional)</span>
+        </label>
+        {% if form.instance.avatar %}
+          <div class="flex items-center gap-3 mb-2">
+            <img src="{{ form.instance.avatar.url }}" alt="Avatar actual"
+                 class="w-12 h-12 rounded-xl object-cover border border-verde/10"/>
+            <span class="text-xs text-verde/50">Imagen actual</span>
+          </div>
+        {% endif %}
+        <input
+          type="file"
+          name="{{ form.avatar.html_name }}"
+          id="{{ form.avatar.id_for_label }}"
+          accept="image/*"
+          class="w-full text-sm text-verde/70 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0
+                 file:text-sm file:font-medium file:bg-verde/10 file:text-verde hover:file:bg-verde/20"
+        />
+      </div>
+
+      <div class="flex justify-end gap-3">
+        <a href="{% url 'accounts:perfil' %}"
+           class="px-5 py-2.5 border border-verde/20 text-verde text-sm font-medium rounded-2xl hover:bg-verde/5 transition-colors">
+          Cancelar
+        </a>
+        <button type="submit"
+                class="px-6 py-2.5 bg-verde text-white text-sm font-semibold rounded-2xl hover:bg-verde-dark transition-colors shadow-sm">
+          Guardar cambios
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ── Direcciones de despacho ── -->
+  <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-6 mb-6" x-data="{ mostrarForm: false }">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="font-semibold text-verde">Direcciones de despacho</h2>
+      <button @click="mostrarForm = !mostrarForm"
+              class="px-3 py-1.5 bg-verde/10 text-verde text-sm font-medium rounded-xl hover:bg-verde/20 transition-colors">
+        <span x-text="mostrarForm ? '✕ Cancelar' : '+ Nueva dirección'"></span>
+      </button>
+    </div>
+
+    <!-- Lista de direcciones guardadas -->
+    {% if direcciones %}
+      <div class="space-y-3 mb-5">
+        {% for dir in direcciones %}
+          <div class="flex items-start justify-between p-4 rounded-xl border
+                      {% if dir.es_principal %}border-verde/40 bg-verde/5{% else %}border-verde/10 bg-crema/30{% endif %}">
+            <div class="flex-1 min-w-0">
+              {% if dir.alias %}
+                <p class="text-sm font-semibold text-verde-dark">
+                  {{ dir.alias }}
+                  {% if dir.es_principal %}
+                    <span class="ml-2 text-xs font-medium bg-verde text-white px-2 py-0.5 rounded-full">Principal</span>
+                  {% endif %}
+                </p>
+              {% elif dir.es_principal %}
+                <span class="text-xs font-medium bg-verde text-white px-2 py-0.5 rounded-full">Principal</span>
+              {% endif %}
+              <p class="text-sm text-verde-dark mt-0.5">{{ dir.calle }} {{ dir.numero }}{% if dir.depto %}, Depto {{ dir.depto }}{% endif %}</p>
+              <p class="text-xs text-verde/60">{{ dir.comuna }}, {{ dir.ciudad }}</p>
+              {% if dir.referencia %}
+                <p class="text-xs text-verde/50 mt-1">{{ dir.referencia }}</p>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2 ml-4 flex-shrink-0">
+              {% if not dir.es_principal %}
+                <form method="POST" action="{% url 'accounts:marcar_principal' dir.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="text-xs text-verde/50 hover:text-verde transition-colors underline">
+                    Principal
+                  </button>
+                </form>
+              {% endif %}
+              <form method="POST" action="{% url 'accounts:eliminar_direccion' dir.pk %}">
+                {% csrf_token %}
+                <button type="submit" onclick="return confirm('¿Eliminar esta dirección?')"
+                        class="text-xs text-red-400 hover:text-red-600 transition-colors">
+                  Eliminar
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-verde/50 mb-5">No tienes direcciones guardadas.</p>
+    {% endif %}
+
+    <!-- Formulario nueva dirección -->
+    <div x-show="mostrarForm" x-transition class="border-t border-verde/10 pt-5">
+      <p class="text-sm font-medium text-verde mb-4">Nueva dirección</p>
+      <form method="POST" action="{% url 'accounts:agregar_direccion' %}" class="space-y-4">
+        {% csrf_token %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-verde/60 mb-1">Alias <span class="text-verde/30">(opcional)</span></label>
+            {{ dir_form.alias }}
+          </div>
+          <div></div>
+          <div>
+            <label class="block text-xs font-medium text-verde/60 mb-1">Calle *</label>
+            {{ dir_form.calle }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-verde/60 mb-1">Número *</label>
+            {{ dir_form.numero }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-verde/60 mb-1">Depto / Piso <span class="text-verde/30">(opcional)</span></label>
+            {{ dir_form.depto }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-verde/60 mb-1">Comuna *</label>
+            {{ dir_form.comuna }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-verde/60 mb-1">Ciudad</label>
+            {{ dir_form.ciudad }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-verde/60 mb-1">Región</label>
+            {{ dir_form.region }}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-verde/60 mb-1">Referencia <span class="text-verde/30">(opcional)</span></label>
+          {{ dir_form.referencia }}
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer">
+          {{ dir_form.es_principal }}
+          <span class="text-sm text-verde/70">Establecer como dirección principal</span>
+        </label>
+
+        <button type="submit"
+                class="w-full py-2.5 bg-verde text-white text-sm font-semibold rounded-xl hover:bg-verde-dark transition-colors">
+          Guardar dirección
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+{% block js %}
+<style>
+  /* Aplicar estilos a los inputs del dir_form renderizados por Django */
+  #id_alias, #id_calle, #id_numero, #id_depto, #id_comuna, #id_ciudad, #id_region {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(45,106,79,0.2);
+    background: rgba(254,250,224,0.3);
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    outline: none;
+  }
+  #id_alias:focus, #id_calle:focus, #id_numero:focus, #id_depto:focus,
+  #id_comuna:focus, #id_ciudad:focus, #id_region:focus {
+    ring: 2px;
+    border-color: rgba(45,106,79,0.4);
+    box-shadow: 0 0 0 2px rgba(45,106,79,0.15);
+  }
+  #id_referencia {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(45,106,79,0.2);
+    background: rgba(254,250,224,0.3);
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    resize: none;
+    outline: none;
+  }
+  #id_es_principal { accent-color: #2d6a4f; }
+</style>
+{% endblock %}
+{% endblock %}

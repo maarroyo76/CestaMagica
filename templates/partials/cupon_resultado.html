@@ -1,0 +1,27 @@
+{% load humanize %}
+{% if error %}
+  <div class="flex items-center gap-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+    <span>✕</span>
+    <span>{{ error }}</span>
+  </div>
+  <input type="hidden" name="cupon_codigo" value=""/>
+
+{% elif cupon %}
+  <div class="flex items-center justify-between bg-verde/5 border border-verde/30 rounded-xl px-4 py-3">
+    <div class="flex items-center gap-2 text-sm">
+      <span class="text-verde font-bold">✓</span>
+      <div>
+        <span class="font-semibold text-verde">{{ cupon.codigo }}</span>
+        {% if cupon.tipo == 'pct' %}
+          <span class="ml-1 text-verde/70">— {{ cupon.valor }}% de descuento</span>
+        {% else %}
+          <span class="ml-1 text-verde/70">— Envío gratis</span>
+        {% endif %}
+      </div>
+    </div>
+    {% if cupon.tipo == 'pct' %}
+      <span class="font-bold text-verde">−${{ descuento|intcomma }}</span>
+    {% endif %}
+  </div>
+  <input type="hidden" name="cupon_codigo" value="{{ cupon.codigo }}"/>
+{% endif %}

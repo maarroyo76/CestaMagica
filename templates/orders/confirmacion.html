@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Confirmar Pedido | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-10 sm:px-6">
+
+  <h1 class="font-display text-3xl font-bold text-verde mb-2">Confirmar Pedido</h1>
+  <p class="text-verde/60 mb-8">Revisa tu pedido antes de continuar al pago.</p>
+
+  <!-- Resumen de productos -->
+  <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-6 mb-6">
+    <h2 class="font-semibold text-verde mb-4">Productos</h2>
+    <div class="space-y-3">
+      {% for item in items %}
+        <div class="flex items-center justify-between py-2 border-b border-verde/5 last:border-0">
+          <div>
+            <p class="font-medium text-verde-dark text-sm">{{ item.nombre }}</p>
+            <p class="text-xs text-verde/50">{{ item.cantidad }} × ${{ item.precio|intcomma }}</p>
+          </div>
+          <span class="font-semibold text-verde">${{ item.subtotal|intcomma }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="flex justify-between items-center mt-4 pt-4 border-t border-verde/10">
+      <span class="font-bold text-verde">Total</span>
+      <span class="text-2xl font-bold text-verde">${{ total|intcomma }}</span>
+    </div>
+  </div>
+
+  <!-- Formulario de envío -->
+  <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-6 mb-6"
+       x-data="{ metodo: '', direccionSeleccionada: '', nuevaDireccion: false }">
+    <h2 class="font-semibold text-verde mb-4">Opciones de entrega</h2>
+    <form method="POST" action="{% url 'orders:confirmar_pedido' %}" id="form-checkout">
+      {% csrf_token %}
+
+      <!-- Método de retiro -->
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-verde/70 mb-2">Método de retiro</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex items-center gap-3 p-3 rounded-xl border border-verde/20 cursor-pointer hover:bg-crema transition-colors has-[:checked]:border-verde has-[:checked]:bg-verde/5">
+            <input type="radio" name="metodo_retiro" value="retiro" required class="accent-verde"
+                   x-model="metodo"/>
+            <div>
+              <p class="text-sm font-medium text-verde-dark">🏪 Retiro en tienda</p>
+              <p class="text-xs text-verde/50">Las Parcelas 8345</p>
+            </div>
+          </label>
+          <label class="flex items-center gap-3 p-3 rounded-xl border border-verde/20 cursor-pointer hover:bg-crema transition-colors has-[:checked]:border-verde has-[:checked]:bg-verde/5">
+            <input type="radio" name="metodo_retiro" value="delivery" class="accent-verde"
+                   x-model="metodo"/>
+            <div>
+              <p class="text-sm font-medium text-verde-dark">🚚 Delivery</p>
+              <p class="text-xs text-verde/50">Coordinar con la tienda</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Sección de dirección — solo visible si elige delivery -->
+      <div x-show="metodo === 'delivery'" x-transition class="mb-5 p-4 rounded-xl bg-crema/40 border border-verde/10">
+        <p class="text-sm font-medium text-verde mb-3">Dirección de despacho</p>
+
+        {% if direcciones %}
+          <!-- Direcciones guardadas -->
+          <div class="space-y-2 mb-4">
+            {% for dir in direcciones %}
+              <label class="flex items-start gap-3 p-3 rounded-xl border border-verde/15 cursor-pointer hover:bg-white transition-colors has-[:checked]:border-verde has-[:checked]:bg-white">
+                <input type="radio" name="direccion_id" value="{{ dir.pk }}" class="accent-verde mt-0.5"
+                       {% if dir.es_principal %}checked{% endif %}
+                       x-model="direccionSeleccionada"
+                       @change="nuevaDireccion = false"/>
+                <div>
+                  {% if dir.alias %}
+                    <p class="text-sm font-semibold text-verde-dark">{{ dir.alias }}
+                      {% if dir.es_principal %}<span class="ml-1 text-xs bg-verde/10 text-verde px-1.5 py-0.5 rounded-full">Principal</span>{% endif %}
+                    </p>
+                  {% endif %}
+                  <p class="text-sm text-verde-dark">{{ dir.calle }} {{ dir.numero }}{% if dir.depto %}, Depto {{ dir.depto }}{% endif %}</p>
+                  <p class="text-xs text-verde/60">{{ dir.comuna }}, {{ dir.ciudad }}</p>
+                </div>
+              </label>
+            {% endfor %}
+
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-verde/15 cursor-pointer hover:bg-white transition-colors has-[:checked]:border-verde has-[:checked]:bg-white">
+              <input type="radio" name="direccion_id" value="nueva" class="accent-verde"
+                     x-model="direccionSeleccionada"
+                     @change="nuevaDireccion = true"/>
+              <span class="text-sm text-verde font-medium">+ Ingresar otra dirección</span>
+            </label>
+          </div>
+        {% else %}
+          <input type="hidden" name="direccion_id" value="nueva"/>
+        {% endif %}
+
+        <!-- Formulario dirección manual -->
+        <div {% if direcciones %}x-show="nuevaDireccion || direccionSeleccionada === 'nueva'" x-transition{% endif %}
+             class="space-y-3 {% if not direcciones %}block{% endif %}">
+          <p class="text-xs text-verde/60 mb-2">Completa la dirección de despacho:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <input type="text" name="dir_calle" placeholder="Calle *"
+                     class="w-full rounded-xl border border-verde/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30"/>
+            </div>
+            <div>
+              <input type="text" name="dir_numero" placeholder="Número *"
+                     class="w-full rounded-xl border border-verde/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30"/>
+            </div>
+            <div>
+              <input type="text" name="dir_depto" placeholder="Depto / Piso (opcional)"
+                     class="w-full rounded-xl border border-verde/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30"/>
+            </div>
+            <div>
+              <input type="text" name="dir_comuna" placeholder="Comuna *"
+                     class="w-full rounded-xl border border-verde/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30"/>
+            </div>
+          </div>
+          <input type="text" name="dir_referencia" placeholder="Referencia (opcional)"
+                 class="w-full rounded-xl border border-verde/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30"/>
+          <label class="flex items-center gap-2 cursor-pointer text-xs text-verde/70">
+            <input type="checkbox" name="dir_guardar" class="accent-verde"/>
+            Guardar esta dirección en mi perfil
+          </label>
+        </div>
+      </div>
+
+      <!-- Cupón de descuento -->
+      <div class="mb-5">
+        <p class="text-sm font-medium text-verde/70 mb-2">¿Tienes un código de descuento?</p>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="cupon-input"
+            placeholder="Ingresa tu código"
+            class="flex-1 rounded-xl border border-verde/20 bg-crema/30 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30 uppercase tracking-wider"
+            hx-trigger="keyup[key=='Enter']"
+            hx-post="{% url 'coupons:validar' %}"
+            hx-vals="js:{cupon_codigo: document.getElementById('cupon-input').value}"
+            hx-target="#cupon-resultado"
+            hx-swap="innerHTML"
+          />
+          <button
+            type="button"
+            class="px-4 py-2 bg-verde/10 text-verde text-sm font-medium rounded-xl hover:bg-verde/20 transition-colors"
+            hx-post="{% url 'coupons:validar' %}"
+            hx-vals="js:{cupon_codigo: document.getElementById('cupon-input').value}"
+            hx-target="#cupon-resultado"
+            hx-swap="innerHTML"
+          >
+            Aplicar
+          </button>
+        </div>
+        <div id="cupon-resultado" class="mt-2 space-y-1"></div>
+      </div>
+
+      <!-- Notas -->
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-verde/70 mb-2">Notas del pedido <span class="text-verde/40">(opcional)</span></label>
+        <textarea name="notas" rows="3"
+                  placeholder="Instrucciones especiales, horario preferido..."
+                  class="w-full rounded-xl border border-verde/20 bg-crema/30 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30 resize-none"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between gap-4">
+        <a href="{% url 'cart:cart_detail' %}"
+           class="px-5 py-2.5 border border-verde/20 text-verde text-sm font-medium rounded-2xl hover:bg-verde/5 transition-colors">
+          ← Volver al carrito
+        </a>
+        <button type="submit"
+                class="flex-1 py-3 bg-verde text-white font-semibold rounded-2xl hover:bg-verde-dark transition-colors shadow-md flex items-center justify-center gap-2">
+          Pagar con Webpay 🔒
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <p class="text-center text-xs text-verde/40">
+    🔒 Pago procesado de forma segura por Transbank Webpay
+  </p>
+
+</div>
+{% endblock %}

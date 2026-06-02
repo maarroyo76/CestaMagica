@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Resumen del Pedido | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-10">
+
+  <h1 class="font-display text-3xl font-bold text-verde mb-1">Resumen del pedido</h1>
+  <p class="text-verde/60 mb-8">Revisa los detalles antes de pagar.</p>
+
+  <!-- Info del pedido -->
+  <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-6 mb-6 space-y-3">
+    <div class="flex justify-between text-sm">
+      <span class="text-verde/60">Código</span>
+      <span class="font-mono font-bold text-verde">{{ pedido.codigo_pedido }}</span>
+    </div>
+    <div class="flex justify-between text-sm">
+      <span class="text-verde/60">Estado</span>
+      <span class="font-medium text-verde-dark">{{ pedido.get_estado_display }}</span>
+    </div>
+    <div class="flex justify-between text-sm">
+      <span class="text-verde/60">Método de retiro</span>
+      <span class="font-medium text-verde-dark">{{ pedido.get_metodo_retiro_display|default:"No especificado" }}</span>
+    </div>
+    {% if pedido.direccion_despacho %}
+    <div class="flex justify-between text-sm">
+      <span class="text-verde/60">Dirección de despacho</span>
+      <span class="text-verde-dark text-right max-w-xs">{{ pedido.direccion_despacho }}</span>
+    </div>
+    {% endif %}
+    {% if pedido.notas %}
+    <div class="flex justify-between text-sm">
+      <span class="text-verde/60">Notas</span>
+      <span class="text-verde-dark text-right max-w-xs">{{ pedido.notas }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Ítems -->
+  <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-6 mb-6">
+    <h2 class="font-semibold text-verde mb-4">Productos</h2>
+    <ul class="divide-y divide-verde/10">
+      {% for item in pedido.items.all %}
+      <li class="py-3 flex justify-between items-center">
+        <div>
+          <p class="font-medium text-verde-dark">{{ item.producto.nombre }}</p>
+          <p class="text-sm text-verde/60">{{ item.cantidad }} × ${{ item.precio_unitario|intcomma }}</p>
+        </div>
+        <span class="font-semibold text-verde">${{ item.subtotal|intcomma }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if pedido.descuento %}
+    <div class="flex justify-between items-center mt-3 text-sm">
+      <span class="text-verde/60">
+        Subtotal bruto
+      </span>
+      <span class="text-verde/70">${{ pedido.total|add:pedido.descuento|intcomma }}</span>
+    </div>
+    <div class="flex justify-between items-center mt-1 text-sm">
+      <span class="text-verde font-medium">
+        🏷️ Cupón {{ pedido.cupon.codigo }}
+        {% if pedido.cupon.tipo == 'pct' %}({{ pedido.cupon.valor }}%){% endif %}
+      </span>
+      <span class="text-verde font-semibold">−${{ pedido.descuento|intcomma }}</span>
+    </div>
+    {% elif pedido.cupon and pedido.cupon.tipo == 'envio_gratis' %}
+    <div class="flex justify-between items-center mt-1 text-sm">
+      <span class="text-verde font-medium">🚚 Cupón {{ pedido.cupon.codigo }}</span>
+      <span class="text-verde font-semibold">Envío gratis</span>
+    </div>
+    {% endif %}
+    <div class="flex justify-between items-center mt-4 pt-4 border-t border-verde/10">
+      <span class="font-bold text-verde">Total</span>
+      <span class="text-2xl font-bold text-verde">${{ pedido.total|intcomma }}</span>
+    </div>
+  </div>
+
+  <!-- Botón de pago -->
+  <form method="POST" action="{% url 'orders:iniciar_pago' pedido_id=pedido.id %}">
+    {% csrf_token %}
+    <div class="flex flex-col sm:flex-row gap-3">
+      <a href="{% url 'catalog:productos' %}"
+         class="flex-1 text-center px-6 py-3 border border-verde/20 text-verde font-medium rounded-2xl hover:bg-verde/5 transition-colors">
+        ← Seguir comprando
+      </a>
+      <button type="submit"
+              class="flex-1 px-6 py-3 bg-verde text-white font-semibold rounded-2xl hover:bg-verde-dark transition-colors shadow-md">
+        Pagar con Webpay 🔒
+      </button>
+    </div>
+  </form>
+
+</div>
+{% endblock %}

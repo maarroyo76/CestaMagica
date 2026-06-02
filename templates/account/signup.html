@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load allauth account i18n %}
+
+{% block titulo %}Crear cuenta | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+  <div class="bg-white rounded-3xl shadow-xl border border-verde/10 p-10 w-full max-w-md">
+
+    <!-- Encabezado -->
+    <div class="text-center mb-8">
+      <span class="text-4xl">🧺</span>
+      <h1 class="font-display text-2xl font-bold text-verde mt-2">Crear cuenta</h1>
+      <p class="text-verde/60 text-sm mt-1">
+        ¿Ya tienes cuenta?
+        <a href="{% url 'account_login' %}" class="text-tierra font-medium hover:underline">Inicia sesión</a>
+      </p>
+    </div>
+
+    <!-- Errores generales -->
+    {% if form.non_field_errors %}
+    <div class="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 mb-6 text-sm text-red-600 space-y-1">
+      {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Formulario -->
+    <form method="POST" action="{% url 'account_signup' %}" class="space-y-4">
+      {% csrf_token %}
+      {{ redirect_field }}
+
+      <!-- Usuario -->
+      <div>
+        <label class="block text-sm font-medium text-verde/70 mb-1">Usuario</label>
+        <input type="text" name="username" autofocus required
+               value="{{ form.username.value|default:'' }}"
+               placeholder="tu_usuario"
+               class="w-full px-4 py-3 rounded-xl border {% if form.username.errors %}border-red-400 bg-red-50{% else %}border-verde/20 bg-crema{% endif %} focus:outline-none focus:ring-2 focus:ring-verde/30 text-verde-dark placeholder-verde/30 text-sm"/>
+        {% for error in form.username.errors %}
+          <p class="text-xs text-red-500 mt-1">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <!-- Email -->
+      <div>
+        <label class="block text-sm font-medium text-verde/70 mb-1">Correo electrónico</label>
+        <input type="email" name="email" required
+               value="{{ form.email.value|default:'' }}"
+               placeholder="tu@correo.cl"
+               class="w-full px-4 py-3 rounded-xl border {% if form.email.errors %}border-red-400 bg-red-50{% else %}border-verde/20 bg-crema{% endif %} focus:outline-none focus:ring-2 focus:ring-verde/30 text-verde-dark placeholder-verde/30 text-sm"/>
+        {% for error in form.email.errors %}
+          <p class="text-xs text-red-500 mt-1">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <!-- Contraseña -->
+      <div>
+        <label class="block text-sm font-medium text-verde/70 mb-1">Contraseña</label>
+        <div class="password-wrapper relative">
+          <input type="password" name="password1" required
+                 placeholder="Mínimo 8 caracteres"
+                 class="w-full px-4 py-3 pr-11 rounded-xl border {% if form.password1.errors %}border-red-400 bg-red-50{% else %}border-verde/20 bg-crema{% endif %} focus:outline-none focus:ring-2 focus:ring-verde/30 text-verde-dark placeholder-verde/30 text-sm"/>
+          <button type="button" onclick="togglePassword(this)"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-verde/40 hover:text-verde transition-colors">
+            <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+          </button>
+        </div>
+        {% for error in form.password1.errors %}
+          <p class="text-xs text-red-500 mt-1">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <!-- Confirmar contraseña -->
+      <div>
+        <label class="block text-sm font-medium text-verde/70 mb-1">Confirmar contraseña</label>
+        <div class="password-wrapper relative">
+          <input type="password" name="password2" required
+                 placeholder="Repite tu contraseña"
+                 class="w-full px-4 py-3 pr-11 rounded-xl border {% if form.password2.errors %}border-red-400 bg-red-50{% else %}border-verde/20 bg-crema{% endif %} focus:outline-none focus:ring-2 focus:ring-verde/30 text-verde-dark placeholder-verde/30 text-sm"/>
+          <button type="button" onclick="togglePassword(this)"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-verde/40 hover:text-verde transition-colors">
+            <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+          </button>
+        </div>
+        {% for error in form.password2.errors %}
+          <p class="text-xs text-red-500 mt-1">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <button type="submit"
+              class="w-full py-3 bg-verde text-white font-semibold rounded-2xl hover:bg-verde-dark transition-colors shadow-md mt-2">
+        Crear cuenta →
+      </button>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

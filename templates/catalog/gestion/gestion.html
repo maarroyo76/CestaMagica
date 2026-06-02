@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Gestión | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8" x-data="{ tab: localStorage.getItem('gestionTab') || 'productos' }">
+
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="font-display text-2xl font-bold text-verde">Panel de Gestión</h1>
+    <div class="flex items-center gap-3">
+      <span class="text-sm text-verde/60">{{ request.user.username }}</span>
+      <a href="{% url 'account_logout' %}"
+         class="px-3 py-1.5 text-xs border border-red-200 text-red-500 rounded-xl hover:bg-red-50 transition-colors">
+        Salir
+      </a>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6 bg-crema/50 p-1 rounded-2xl border border-verde/10 w-fit">
+    <button @click="tab='productos'; localStorage.setItem('gestionTab','productos')"
+            :class="tab==='productos' ? 'bg-white shadow-sm text-verde font-semibold' : 'text-verde/60 hover:text-verde'"
+            class="px-5 py-2 rounded-xl text-sm transition-all">
+      Productos
+    </button>
+    <button @click="tab='pedidos'; localStorage.setItem('gestionTab','pedidos')"
+            :class="tab==='pedidos' ? 'bg-white shadow-sm text-verde font-semibold' : 'text-verde/60 hover:text-verde'"
+            class="px-5 py-2 rounded-xl text-sm transition-all">
+      Pedidos
+    </button>
+    <button @click="tab='config'; localStorage.setItem('gestionTab','config')"
+            :class="tab==='config' ? 'bg-white shadow-sm text-verde font-semibold' : 'text-verde/60 hover:text-verde'"
+            class="px-5 py-2 rounded-xl text-sm transition-all">
+      Marcas & Categorías
+    </button>
+  </div>
+
+  <!-- ── Tab Productos ── -->
+  <div x-show="tab==='productos'">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold text-verde">Inventario</h2>
+      <div class="flex gap-2">
+        <a href="{% url 'catalog:crear_producto' %}"
+           class="px-4 py-2 bg-verde text-white text-sm font-medium rounded-xl hover:bg-verde-dark transition-colors">
+          + Nuevo producto
+        </a>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <form method="GET" action="{% url 'catalog:gestion' %}" class="flex flex-wrap gap-3 mb-5">
+      <input type="text" name="search" value="{{ request.GET.search }}"
+             placeholder="Buscar..."
+             class="rounded-xl border border-verde/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30"/>
+      <select name="marca" class="rounded-xl border border-verde/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30">
+        <option value="">Todas las marcas</option>
+        {% for m in marcas %}
+          <option value="{{ m.id }}" {% if m.id|stringformat:"s" == request.GET.marca %}selected{% endif %}>{{ m.nombre }}</option>
+        {% endfor %}
+      </select>
+      <select name="categoria" class="rounded-xl border border-verde/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/30">
+        <option value="">Todas las categorías</option>
+        {% for c in categorias %}
+          <option value="{{ c.id }}" {% if c.id|stringformat:"s" == request.GET.categoria %}selected{% endif %}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="px-4 py-2 bg-verde/10 text-verde text-sm font-medium rounded-xl hover:bg-verde/20 transition-colors">
+        Filtrar
+      </button>
+      <a href="{% url 'catalog:gestion' %}" class="px-4 py-2 border border-verde/20 text-verde/60 text-sm rounded-xl hover:bg-crema transition-colors">
+        Limpiar
+      </a>
+    </form>
+
+    <div class="bg-white rounded-2xl border border-verde/10 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-crema/60 border-b border-verde/10">
+            <tr>
+              <th class="text-left px-4 py-3 font-semibold text-verde/70">ID tienda</th>
+              <th class="text-left px-4 py-3 font-semibold text-verde/70">Nombre</th>
+              <th class="text-left px-4 py-3 font-semibold text-verde/70">Categoría</th>
+              <th class="text-left px-4 py-3 font-semibold text-verde/70">Marca</th>
+              <th class="text-right px-4 py-3 font-semibold text-verde/70">Precio</th>
+              <th class="text-right px-4 py-3 font-semibold text-verde/70">Stock</th>
+              <th class="text-center px-4 py-3 font-semibold text-verde/70">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-verde/5">
+            {% for producto in productos %}
+            <tr class="hover:bg-crema/30 transition-colors">
+              <td class="px-4 py-3 text-verde/50 font-mono text-xs">{{ producto.id_tienda }}</td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-3">
+                  <img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}"
+                       class="w-8 h-8 object-contain rounded-lg bg-crema flex-shrink-0"/>
+                  <span class="font-medium text-verde-dark truncate max-w-48">{{ producto.nombre }}</span>
+                </div>
+              </td>
+              <td class="px-4 py-3 text-verde/70">{{ producto.categoria }}</td>
+              <td class="px-4 py-3 text-verde/70">{{ producto.marca }}</td>
+              <td class="px-4 py-3 text-right font-semibold text-verde">${{ producto.precio|intcomma }}</td>
+              <td class="px-4 py-3 text-right">
+                <span class="font-semibold {% if producto.stock <= 5 %}text-red-500{% elif producto.stock <= 15 %}text-tierra{% else %}text-verde{% endif %}">
+                  {{ producto.stock }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-center">
+                <div class="flex items-center justify-center gap-2">
+                  <a href="{% url 'catalog:editar_producto' producto.pk %}"
+                     class="px-2.5 py-1 text-xs bg-tierra/10 text-tierra rounded-lg hover:bg-tierra/20 transition-colors">
+                    Editar
+                  </a>
+                  <a href="{% url 'catalog:eliminar_producto' producto.pk %}"
+                     class="px-2.5 py-1 text-xs bg-red-50 text-red-500 rounded-lg hover:bg-red-100 transition-colors"
+                     onclick="return confirm('¿Eliminar {{ producto.nombre }}?')">
+                    Eliminar
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center py-10 text-verde/40">No hay productos con esos filtros.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tab Pedidos ── -->
+  <div x-show="tab==='pedidos'">
+    <h2 class="font-semibold text-verde mb-4">Pedidos Recientes</h2>
+
+    <div class="bg-white rounded-2xl border border-verde/10 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-crema/60 border-b border-verde/10">
+            <tr>
+              <th class="text-left px-4 py-3 font-semibold text-verde/70">Código</th>
+              <th class="text-left px-4 py-3 font-semibold text-verde/70">Cliente</th>
+              <th class="text-left px-4 py-3 font-semibold text-verde/70">Fecha</th>
+              <th class="text-center px-4 py-3 font-semibold text-verde/70">Estado</th>
+              <th class="text-right px-4 py-3 font-semibold text-verde/70">Total</th>
+              <th class="text-center px-4 py-3 font-semibold text-verde/70">Actualizar</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-verde/5">
+            {% for pedido in pedidos %}
+            <tr class="hover:bg-crema/30 transition-colors">
+              <td class="px-4 py-3 font-mono text-xs text-verde">{{ pedido.codigo_pedido }}</td>
+              <td class="px-4 py-3 text-verde/70">{{ pedido.usuario.username }}</td>
+              <td class="px-4 py-3 text-verde/50 text-xs">{{ pedido.fecha|date:"d/m/Y H:i" }}</td>
+              <td class="px-4 py-3 text-center">
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold
+                  {% if pedido.estado == 'PAG' %}bg-blue-100 text-blue-700
+                  {% elif pedido.estado == 'PRE' %}bg-yellow-100 text-yellow-700
+                  {% elif pedido.estado == 'RET' %}bg-orange-100 text-orange-700
+                  {% elif pedido.estado == 'ENT' %}bg-verde/10 text-verde
+                  {% else %}bg-red-100 text-red-600{% endif %}">
+                  {{ pedido.get_estado_display }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right font-semibold text-verde">${{ pedido.total|intcomma }}</td>
+              <td class="px-4 py-3">
+                <form method="POST" action="{% url 'orders:actualizar_estado' pedido.id %}"
+                      class="flex items-center gap-2 justify-center">
+                  {% csrf_token %}
+                  <select name="estado"
+                          class="rounded-lg border border-verde/20 text-xs px-2 py-1 focus:outline-none focus:ring-1 focus:ring-verde/30">
+                    {% for codigo, nombre in pedido.ESTADOS %}
+                      <option value="{{ codigo }}" {% if pedido.estado == codigo %}selected{% endif %}>{{ nombre }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit"
+                          class="px-2 py-1 bg-verde text-white text-xs rounded-lg hover:bg-verde-dark transition-colors">
+                    ✓
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="text-center py-10 text-verde/40">No hay pedidos.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tab Configuración ── -->
+  <div x-show="tab==='config'">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <!-- Marcas -->
+      <div>
+        <h2 class="font-semibold text-verde mb-4">Marcas</h2>
+        <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-4 space-y-2">
+          {% for marca in marcas %}
+          <div class="flex items-center justify-between py-2 border-b border-verde/5 last:border-0">
+            <span class="text-sm text-verde-dark">{{ marca.nombre }}</span>
+            <div class="flex gap-2">
+              <span class="text-xs text-verde/40">{{ marca.productos.count }} prod.</span>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-sm text-verde/40 text-center py-4">Sin marcas.</p>
+          {% endfor %}
+        </div>
+      </div>
+      <!-- Categorías -->
+      <div>
+        <h2 class="font-semibold text-verde mb-4">Categorías</h2>
+        <div class="bg-white rounded-2xl border border-verde/10 shadow-sm p-4 space-y-2">
+          {% for cat in categorias %}
+          <div class="flex items-center justify-between py-2 border-b border-verde/5 last:border-0">
+            <span class="text-sm text-verde-dark">{{ cat.nombre }}</span>
+            <span class="text-xs text-verde/40">{{ cat.productos.count }} prod.</span>
+          </div>
+          {% empty %}
+          <p class="text-sm text-verde/40 text-center py-4">Sin categorías.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <p class="mt-6 text-sm text-verde/50 text-center">
+      Para gestionar marcas y categorías en detalle, usa el
+      <a href="/admin/" class="text-tierra hover:underline">panel de administración Django →</a>
+    </p>
+  </div>
+
+</div>
+{% endblock %}

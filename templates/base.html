@@ -1,0 +1,277 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block titulo %}Cesta Mágica{% endblock %}</title>
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            verde:    { DEFAULT: '#2d6a4f', light: '#52b788', dark: '#1b4332' },
+            crema:    { DEFAULT: '#fefae0', dark: '#e9c46a' },
+            tierra:   { DEFAULT: '#bc6c25', light: '#dda15e', dark: '#8b4513' },
+            rosa:     { DEFAULT: '#d4507a', light: '#f4a0c0', dark: '#a03060' },
+            cielo:    { DEFAULT: '#48cae4', light: '#90e0ef', dark: '#0096c7' },
+          },
+          fontFamily: {
+            display: ['"Playfair Display"', 'Georgia', 'serif'],
+            body:    ['"DM Sans"', 'system-ui', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- HTMX -->
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+
+  <style>
+    body { font-family: 'DM Sans', system-ui, sans-serif; background-color: #fefae0; color: #1b4332; }
+    .font-display { font-family: 'Playfair Display', Georgia, serif; }
+    /* Toast animations */
+    @keyframes slideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    .toast-enter { animation: slideUp 0.3s ease forwards; }
+    /* Navbar blur */
+    .navbar-blur { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    /* Cart badge pulse */
+    @keyframes badgePop { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
+    .badge-pop { animation: badgePop 0.3s ease; }
+    /* Product card hover */
+    .product-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .product-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(45,106,79,0.15); }
+    /* HTMX loading indicator */
+    .htmx-indicator { opacity: 0; transition: opacity 0.2s; }
+    .htmx-request .htmx-indicator { opacity: 1; }
+    .htmx-request.htmx-indicator { opacity: 1; }
+  </style>
+
+  {% block css %}{% endblock %}
+</head>
+
+<body class="min-h-screen flex flex-col" x-data="appState()">
+
+  <!-- ── Navbar ── -->
+  <nav class="sticky top-0 z-50 navbar-blur bg-crema/90 border-b border-verde/10 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-4">
+
+        <!-- Logo -->
+        <a href="{% url 'catalog:home' %}" class="flex items-center gap-2 flex-shrink-0">
+          <span class="font-display text-xl font-bold text-verde">🧺 Cesta Mágica</span>
+        </a>
+
+        <!-- Búsqueda navbar -->
+        <div class="flex-1 max-w-md relative" x-data="searchState()">
+          <form action="{% url 'catalog:productos' %}" method="GET" class="flex gap-2">
+            <input
+              type="search" name="search"
+              placeholder="Buscar productos..."
+              class="w-full rounded-xl border border-verde/20 bg-white/70 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-verde/40 placeholder-verde/40"
+              x-model="query"
+              @input.debounce.300ms="buscar()"
+              @focus="abierto = true"
+              @click.away="abierto = false"
+              autocomplete="off"
+            />
+            <button type="submit" class="px-3 py-2 bg-verde text-white rounded-xl text-sm hover:bg-verde-dark transition-colors">
+              ↵
+            </button>
+          </form>
+
+          <!-- Resultados live -->
+          <div x-show="abierto && resultados.length > 0"
+               x-transition
+               class="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-verde/10 overflow-hidden z-50">
+            <template x-for="p in resultados" :key="p.id">
+              <a :href="p.url"
+                 class="flex items-center gap-3 px-4 py-3 hover:bg-crema transition-colors border-b border-verde/5 last:border-0">
+                <img :src="p.imagen" :alt="p.nombre" class="w-10 h-10 object-contain rounded-lg bg-crema"/>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium text-verde-dark truncate" x-text="p.nombre"></p>
+                  <p class="text-xs text-verde/60" x-text="'$' + p.precio.toLocaleString('es-CL')"></p>
+                </div>
+              </a>
+            </template>
+          </div>
+        </div>
+
+        <!-- Nav links -->
+        <div class="flex items-center gap-1">
+          <a href="{% url 'catalog:productos' %}"
+             class="hidden sm:flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-medium text-verde hover:bg-verde/10 transition-colors">
+            Productos
+          </a>
+
+          {% if user.is_authenticated %}
+            <a href="{% url 'accounts:perfil' %}"
+               class="hidden sm:flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-medium text-verde hover:bg-verde/10 transition-colors">
+              {{ user.username }}
+            </a>
+          {% else %}
+            <a href="{% url 'account_login' %}"
+               class="hidden sm:flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-medium text-verde hover:bg-verde/10 transition-colors">
+              Iniciar sesión
+            </a>
+          {% endif %}
+
+          {% if user.is_authenticated and user.profile.is_staff_member %}
+            <a href="{% url 'catalog:gestion' %}"
+               class="hidden sm:flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-medium text-tierra hover:bg-tierra/10 transition-colors">
+              ⚙ Gestión
+            </a>
+          {% endif %}
+
+          <!-- Carrito -->
+          <a href="{% url 'cart:cart_detail' %}" class="relative p-2 rounded-xl hover:bg-verde/10 transition-colors">
+            <span class="text-xl">🛒</span>
+            {% if cart_total_items > 0 %}
+              <span id="cart-badge"
+                    class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-rosa text-white text-xs font-bold rounded-full flex items-center justify-center">
+                {{ cart_total_items }}
+              </span>
+            {% else %}
+              <span id="cart-badge" class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-rosa text-white text-xs font-bold rounded-full flex items-center justify-center"></span>
+            {% endif %}
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Mensajes flash ── -->
+  {% if messages %}
+    <div class="fixed top-20 right-4 z-50 flex flex-col gap-2" id="flash-container">
+      {% for message in messages %}
+        <div x-data="{ visible: true }"
+             x-show="visible"
+             x-init="setTimeout(() => visible = false, 4000)"
+             x-transition:leave="transition ease-in duration-300"
+             x-transition:leave-start="opacity-100 translate-x-0"
+             x-transition:leave-end="opacity-0 translate-x-8"
+             class="toast-enter flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium
+               {% if message.tags == 'error' %}bg-red-500 text-white
+               {% elif message.tags == 'warning' %}bg-tierra text-white
+               {% elif message.tags == 'success' %}bg-verde text-white
+               {% else %}bg-cielo-dark text-white{% endif %}">
+          <span>{{ message }}</span>
+          <button @click="visible = false" class="ml-2 opacity-70 hover:opacity-100">✕</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- ── Contenido principal ── -->
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="bg-verde-dark text-crema mt-16">
+    <div class="max-w-7xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+        <div>
+          <h3 class="font-display text-lg font-bold mb-3">🧺 Cesta Mágica</h3>
+          <p class="text-crema/70 text-sm">Distribuidora de confites, abarrotes y más. Peñalolén, Santiago.</p>
+        </div>
+        <div>
+          <h4 class="font-semibold mb-3 text-crema/90">Contacto</h4>
+          <ul class="space-y-1 text-sm text-crema/70">
+            <li>📍 Las Parcelas 8345, Peñalolén</li>
+            <li>📞 22 292 1015</li>
+            <li>📧 comercializadoracestamagica@gmail.com</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-semibold mb-3 text-crema/90">Horario</h4>
+          <ul class="space-y-1 text-sm text-crema/70">
+            <li>Lun–Vie: 9:30–19:00 hrs.</li>
+            <li>Sábado: 10:00–14:00 hrs.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-8 pt-6 border-t border-crema/10 text-center text-xs text-crema/40">
+        © 2025 Cesta Mágica. Todos los derechos reservados.
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── Toast container para HTMX ── -->
+  <div id="toast-container" class="fixed bottom-6 right-4 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    function appState() {
+      return {
+        init() {
+          // Actualizar badge del carrito desde eventos HTMX
+          document.body.addEventListener('cartUpdated', (e) => {
+            const count = e.detail.value ?? e.detail;
+            const badge = document.getElementById('cart-badge');
+            if (!badge) return;
+            badge.textContent = count;
+            badge.classList.toggle('hidden', count === 0);
+            if (count > 0) {
+              badge.classList.add('badge-pop');
+              setTimeout(() => badge.classList.remove('badge-pop'), 300);
+            }
+          });
+        }
+      }
+    }
+
+    function searchState() {
+      return {
+        query: '',
+        resultados: [],
+        abierto: false,
+        async buscar() {
+          if (this.query.length < 2) { this.resultados = []; return; }
+          const res = await fetch(`{% url 'catalog:search_autocomplete' %}?term=${encodeURIComponent(this.query)}`);
+          this.resultados = await res.json();
+          this.abierto = true;
+        }
+      }
+    }
+
+    // Toggle visibilidad de contraseña
+    function togglePassword(btn) {
+      const input = btn.closest('.password-wrapper').querySelector('input');
+      const isText = input.type === 'text';
+      input.type = isText ? 'password' : 'text';
+      btn.querySelector('.eye-open').classList.toggle('hidden', !isText);
+      btn.querySelector('.eye-closed').classList.toggle('hidden', isText);
+    }
+
+    // Toast helper para HTMX responses
+    function showToast(msg, tipo = 'success') {
+      const colors = { success: 'bg-verde', error: 'bg-red-500', warning: 'bg-tierra', info: 'bg-cielo-dark' };
+      const el = document.createElement('div');
+      el.className = `toast-enter flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ${colors[tipo] || colors.success}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // Escuchar evento HTMX para toasts
+    document.body.addEventListener('htmx:afterSwap', (e) => {
+      const msg = e.detail.xhr?.getResponseHeader('X-Toast-Message');
+      const tipo = e.detail.xhr?.getResponseHeader('X-Toast-Type') || 'success';
+      if (msg) showToast(msg, tipo);
+    });
+  </script>
+
+  {% block js %}{% endblock %}
+</body>
+</html>

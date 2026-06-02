@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}{{ producto.nombre }} | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
+
+  <!-- Breadcrumb -->
+  <nav class="text-sm text-verde/50 mb-6 flex items-center gap-2">
+    <a href="{% url 'catalog:home' %}" class="hover:text-verde transition-colors">Inicio</a>
+    <span>›</span>
+    <a href="{% url 'catalog:productos' %}" class="hover:text-verde transition-colors">Catálogo</a>
+    <span>›</span>
+    <span class="text-verde font-medium truncate">{{ producto.nombre }}</span>
+  </nav>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+
+    <!-- Imagen -->
+    <div class="bg-crema rounded-3xl overflow-hidden border border-verde/10 flex items-center justify-center min-h-80 p-8">
+      <img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}"
+           class="max-h-96 object-contain w-full {% if not producto.is_available %}grayscale opacity-60{% endif %}"/>
+    </div>
+
+    <!-- Info -->
+    <div class="flex flex-col" x-data="productoState({{ producto.id }}, {{ producto.stock_vendible }})">
+
+      <div class="mb-1">
+        <span class="text-xs font-medium text-tierra bg-tierra/10 px-3 py-1 rounded-full">
+          {{ producto.categoria }}
+        </span>
+        <span class="text-xs font-medium text-verde/50 ml-2">{{ producto.marca }}</span>
+      </div>
+
+      <h1 class="font-display text-3xl font-bold text-verde-dark mt-3 mb-3">{{ producto.nombre }}</h1>
+      <p class="text-verde/70 text-sm leading-relaxed mb-4">{{ producto.descripcion }}</p>
+
+      {% if producto.is_available %}
+        <div class="mb-6">
+          {% with pct=producto.descuento_activo_pct %}
+            {% if pct %}
+              <div class="flex items-end gap-3 mb-1">
+                <span class="text-4xl font-bold text-verde">${{ producto.precio_final|intcomma }}</span>
+                <span class="inline-block bg-red-500 text-white text-sm font-bold px-2 py-0.5 rounded-full mb-1">−{{ pct }}%</span>
+              </div>
+              <p class="text-verde/40 line-through text-base">Precio normal: ${{ producto.precio|intcomma }}</p>
+            {% else %}
+              <span class="text-4xl font-bold text-verde">${{ producto.precio|intcomma }}</span>
+            {% endif %}
+          {% endwith %}
+          <p class="text-sm text-verde/50 mt-1">
+            Disponible: <span class="font-medium text-verde">{{ producto.stock_vendible }} unidades</span>
+          </p>
+        </div>
+
+        <!-- Selector de cantidad -->
+        <div class="flex items-center gap-4 mb-6">
+          <div class="flex items-center gap-2 bg-crema rounded-xl border border-verde/20 overflow-hidden">
+            <button @click="cantidad > 1 && cantidad--"
+                    class="px-3 py-2 text-verde hover:bg-verde/10 transition-colors font-bold">−</button>
+            <span x-text="cantidad" class="w-8 text-center font-semibold text-verde"></span>
+            <button @click="cantidad < maxStock && cantidad++"
+                    class="px-3 py-2 text-verde hover:bg-verde/10 transition-colors font-bold">+</button>
+          </div>
+          <p class="text-xs text-verde/50">
+            Ya tienes <span class="font-medium text-verde" x-text="enCarrito"></span> en el carrito.
+          </p>
+        </div>
+
+        <!-- Botón agregar -->
+        <button
+          @click="agregar()"
+          :disabled="cargando"
+          class="w-full py-3 bg-verde text-white font-semibold rounded-2xl hover:bg-verde-dark transition-colors shadow-md disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+          <span x-show="!cargando">Agregar al carrito 🛒</span>
+          <span x-show="cargando" class="htmx-indicator">Agregando...</span>
+        </button>
+
+        <!-- Mensaje de error inline -->
+        <p x-show="error" x-text="error" class="mt-3 text-sm text-red-500 bg-red-50 px-3 py-2 rounded-xl"></p>
+
+      {% else %}
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-4 mb-6">
+          <p class="text-red-600 font-semibold">Sin stock disponible</p>
+          <p class="text-red-400 text-sm">Este producto no tiene unidades disponibles en este momento.</p>
+        </div>
+        <button disabled class="w-full py-3 bg-gray-200 text-gray-400 font-semibold rounded-2xl cursor-not-allowed">
+          No disponible
+        </button>
+      {% endif %}
+
+      <a href="{{ referer }}"
+         class="mt-3 w-full py-3 border border-verde/20 text-verde font-medium rounded-2xl hover:bg-verde/5 transition-colors text-center text-sm">
+        ← Volver al catálogo
+      </a>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+function productoState(productoId, maxStock) {
+  return {
+    cantidad: 1,
+    maxStock: maxStock,
+    enCarrito: 0,
+    cargando: false,
+    error: '',
+
+    async init() {
+      try {
+        const res = await fetch('{% url "cart:get_cart_state" %}');
+        const data = await res.json();
+        const item = data.cart_items.find(i => i.product_id === productoId);
+        this.enCarrito = item ? item.quantity : 0;
+      } catch {}
+    },
+
+    async agregar() {
+      this.cargando = true;
+      this.error = '';
+      try {
+        const formData = new FormData();
+        formData.append('cantidad', this.cantidad);
+        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+        const url = `{% url 'cart:add_to_cart' 0 %}`.replace('0', productoId);
+        const res = await fetch(url, { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+          this.error = data.error || 'Error al agregar el producto.';
+        } else {
+          const item = data.cart_items.find(i => i.product_id === productoId);
+          this.enCarrito = item ? item.quantity : this.enCarrito + this.cantidad;
+          // Actualizar badge navbar
+          document.body.dispatchEvent(new CustomEvent('cartUpdated', { detail: { value: data.total_items } }));
+          showToast('¡Producto agregado al carrito!', 'success');
+        }
+      } catch {
+        this.error = 'Error de conexión.';
+      } finally {
+        this.cargando = false;
+      }
+    }
+  }
+}
+</script>
+{% endblock %}

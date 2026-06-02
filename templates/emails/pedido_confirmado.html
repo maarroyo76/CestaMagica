@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pedido recibido — {{ pedido.codigo_pedido }}</title>
+</head>
+<body style="margin:0;padding:0;background:#fefae0;font-family:'DM Sans',Arial,sans-serif;color:#1b4332;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#fefae0;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+
+          <!-- Header -->
+          <tr>
+            <td style="background:#2d6a4f;border-radius:16px 16px 0 0;padding:32px 40px;text-align:center;">
+              <p style="margin:0 0 8px 0;font-size:28px;">🧺</p>
+              <h1 style="margin:0;color:#fefae0;font-size:22px;font-weight:700;">Pedido recibido</h1>
+              <p style="margin:8px 0 0 0;color:rgba(254,250,224,0.8);font-size:13px;font-family:monospace;">
+                {{ pedido.codigo_pedido }}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="background:#ffffff;padding:32px 40px;border-left:1px solid rgba(45,106,79,0.1);border-right:1px solid rgba(45,106,79,0.1);">
+              <p style="margin:0 0 20px 0;color:#1b4332;font-size:15px;line-height:1.6;">
+                Hola <strong>{{ usuario }}</strong>, tu pedido fue recibido y está pendiente de pago.
+              </p>
+
+              <!-- Info del pedido -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#fefae0;border-radius:12px;margin-bottom:24px;">
+                <tr>
+                  <td style="padding:20px 24px;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="font-size:13px;color:rgba(27,67,50,0.6);padding-bottom:8px;">Código</td>
+                        <td align="right" style="font-size:13px;font-weight:700;font-family:monospace;color:#2d6a4f;padding-bottom:8px;">{{ pedido.codigo_pedido }}</td>
+                      </tr>
+                      <tr>
+                        <td style="font-size:13px;color:rgba(27,67,50,0.6);padding-bottom:8px;">Fecha</td>
+                        <td align="right" style="font-size:13px;color:#1b4332;padding-bottom:8px;">{{ pedido.fecha|date:"d/m/Y H:i" }}</td>
+                      </tr>
+                      <tr>
+                        <td style="font-size:13px;color:rgba(27,67,50,0.6);padding-bottom:8px;">Entrega</td>
+                        <td align="right" style="font-size:13px;color:#1b4332;padding-bottom:8px;">{{ pedido.get_metodo_retiro_display }}</td>
+                      </tr>
+                      {% if pedido.direccion_despacho %}
+                      <tr>
+                        <td style="font-size:13px;color:rgba(27,67,50,0.6);padding-bottom:8px;">Dirección</td>
+                        <td align="right" style="font-size:13px;color:#1b4332;padding-bottom:8px;">{{ pedido.direccion_despacho }}</td>
+                      </tr>
+                      {% endif %}
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Productos -->
+              <h3 style="margin:0 0 12px 0;font-size:14px;color:rgba(27,67,50,0.6);text-transform:uppercase;letter-spacing:0.05em;font-weight:500;">Productos</h3>
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
+                {% for item in items %}
+                <tr>
+                  <td style="font-size:14px;color:#1b4332;padding:8px 0;border-bottom:1px solid rgba(45,106,79,0.07);">
+                    {{ item.producto.nombre }}
+                    <span style="color:rgba(27,67,50,0.5);font-size:13px;"> × {{ item.cantidad }}</span>
+                  </td>
+                  <td align="right" style="font-size:14px;font-weight:600;color:#2d6a4f;padding:8px 0;border-bottom:1px solid rgba(45,106,79,0.07);white-space:nowrap;">
+                    ${{ item.subtotal|floatformat:"0" }}
+                  </td>
+                </tr>
+                {% endfor %}
+                {% if pedido.descuento %}
+                <tr>
+                  <td style="font-size:13px;color:rgba(27,67,50,0.6);padding:8px 0;border-bottom:1px solid rgba(45,106,79,0.07);">
+                    🏷️ Cupón {{ pedido.cupon.codigo }}{% if pedido.cupon.tipo == 'pct' %} ({{ pedido.cupon.valor }}%){% endif %}
+                  </td>
+                  <td align="right" style="font-size:13px;color:#2d6a4f;font-weight:600;padding:8px 0;border-bottom:1px solid rgba(45,106,79,0.07);">
+                    −${{ pedido.descuento|floatformat:"0" }}
+                  </td>
+                </tr>
+                {% elif pedido.cupon and pedido.cupon.tipo == 'envio_gratis' %}
+                <tr>
+                  <td style="font-size:13px;color:rgba(27,67,50,0.6);padding:8px 0;border-bottom:1px solid rgba(45,106,79,0.07);">
+                    🚚 Cupón {{ pedido.cupon.codigo }}
+                  </td>
+                  <td align="right" style="font-size:13px;color:#2d6a4f;font-weight:600;padding:8px 0;border-bottom:1px solid rgba(45,106,79,0.07);">
+                    Envío gratis
+                  </td>
+                </tr>
+                {% endif %}
+                <tr>
+                  <td style="font-size:16px;font-weight:700;color:#2d6a4f;padding:12px 0 0 0;">Total</td>
+                  <td align="right" style="font-size:18px;font-weight:700;color:#2d6a4f;padding:12px 0 0 0;">${{ pedido.total|floatformat:"0" }}</td>
+                </tr>
+              </table>
+
+              {% if pedido.notas %}
+              <p style="margin:0 0 24px 0;font-size:13px;color:rgba(27,67,50,0.6);">
+                <strong>Notas:</strong> {{ pedido.notas }}
+              </p>
+              {% endif %}
+
+              <p style="margin:0;font-size:14px;color:rgba(27,67,50,0.7);line-height:1.6;">
+                Para completar tu compra, regresa a tu pedido y procede al pago con Webpay.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background:#f5f0d0;border-radius:0 0 16px 16px;padding:24px 40px;border:1px solid rgba(45,106,79,0.1);border-top:none;">
+              <p style="margin:0 0 4px 0;font-size:13px;color:rgba(27,67,50,0.6);">📍 Las Parcelas 8345, Peñalolén &nbsp;·&nbsp; 📞 22 292 1015</p>
+              <p style="margin:16px 0 0 0;font-size:12px;color:rgba(27,67,50,0.4);text-align:center;">
+                © 2025 Cesta Mágica. Todos los derechos reservados.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

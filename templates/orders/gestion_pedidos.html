@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Gestión de Pedidos | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-10 sm:px-6">
+
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="font-display text-3xl font-bold text-verde">Gestión de Pedidos</h1>
+      <p class="text-verde/50 text-sm mt-1">{{ pedidos|length }} pedido{{ pedidos|length|pluralize }} encontrado{{ pedidos|length|pluralize }}</p>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <form method="GET" class="bg-white rounded-2xl border border-verde/10 shadow-sm p-4 mb-6 flex flex-wrap gap-3 items-end">
+    <div>
+      <label class="block text-xs font-medium text-verde/60 mb-1">Estado</label>
+      <select name="estado"
+              class="px-3 py-2 rounded-xl border border-verde/20 bg-crema text-sm text-verde-dark focus:outline-none focus:ring-2 focus:ring-verde/30">
+        <option value="">Todos</option>
+        {% for codigo, nombre in estados %}
+          <option value="{{ codigo }}" {% if request.GET.estado == codigo %}selected{% endif %}>{{ nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-verde/60 mb-1">Desde</label>
+      <input type="date" name="fecha_desde" value="{{ request.GET.fecha_desde }}"
+             class="px-3 py-2 rounded-xl border border-verde/20 bg-crema text-sm text-verde-dark focus:outline-none focus:ring-2 focus:ring-verde/30"/>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-verde/60 mb-1">Hasta</label>
+      <input type="date" name="fecha_hasta" value="{{ request.GET.fecha_hasta }}"
+             class="px-3 py-2 rounded-xl border border-verde/20 bg-crema text-sm text-verde-dark focus:outline-none focus:ring-2 focus:ring-verde/30"/>
+    </div>
+    <button type="submit"
+            class="px-4 py-2 bg-verde text-white text-sm font-semibold rounded-xl hover:bg-verde-dark transition-colors">
+      Filtrar
+    </button>
+    <a href="{% url 'orders:gestion_pedidos' %}"
+       class="px-4 py-2 border border-verde/20 text-verde text-sm font-medium rounded-xl hover:bg-verde/5 transition-colors">
+      Limpiar
+    </a>
+  </form>
+
+  {% if pedidos %}
+  <div class="space-y-4">
+    {% for pedido in pedidos %}
+    <div class="bg-white rounded-2xl border border-verde/10 shadow-sm overflow-hidden">
+
+      <!-- Cabecera -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-crema/50 border-b border-verde/10">
+        <div class="flex items-center gap-4">
+          <div>
+            <p class="font-mono font-bold text-verde text-sm">{{ pedido.codigo_pedido }}</p>
+            <p class="text-xs text-verde/50">{{ pedido.fecha|date:"d/m/Y H:i" }}</p>
+          </div>
+          <div class="text-sm text-verde/70">
+            👤 <span class="font-medium">{{ pedido.usuario.username|default:"Anónimo" }}</span>
+          </div>
+          {% if pedido.metodo_retiro %}
+          <div class="text-sm text-verde/70">
+            {% if pedido.metodo_retiro == 'retiro' %}🏪 Retiro en tienda
+            {% else %}🚚 Delivery{% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Selector de estado -->
+        <form method="POST" action="{% url 'orders:actualizar_estado' pedido.id %}"
+              class="flex items-center gap-2">
+          {% csrf_token %}
+          <select name="estado"
+                  class="px-3 py-1.5 rounded-xl border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-verde/30
+                    {% if pedido.estado == 'PAG' %}border-blue-200 bg-blue-50 text-blue-700
+                    {% elif pedido.estado == 'PRE' %}border-yellow-200 bg-yellow-50 text-yellow-700
+                    {% elif pedido.estado == 'RET' %}border-orange-200 bg-orange-50 text-orange-700
+                    {% elif pedido.estado == 'ENT' %}border-verde/20 bg-verde/10 text-verde
+                    {% elif pedido.estado == 'CAN' %}border-red-200 bg-red-50 text-red-600
+                    {% else %}border-gray-200 bg-gray-50 text-gray-600{% endif %}">
+            {% for codigo, nombre in estados %}
+              <option value="{{ codigo }}" {% if pedido.estado == codigo %}selected{% endif %}>{{ nombre }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit"
+                  class="px-3 py-1.5 bg-verde text-white text-xs font-semibold rounded-xl hover:bg-verde-dark transition-colors">
+            Guardar
+          </button>
+        </form>
+      </div>
+
+      <!-- Productos -->
+      <div class="px-6 py-4">
+        <div class="space-y-2">
+          {% for item in pedido.items.all %}
+          <div class="flex items-center gap-3">
+            <img src="{{ item.producto.imagen.url }}" alt="{{ item.producto.nombre }}"
+                 class="w-10 h-10 object-contain rounded-lg bg-crema border border-verde/10 flex-shrink-0"/>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-verde-dark truncate">{{ item.producto.nombre }}</p>
+              <p class="text-xs text-verde/50">{{ item.cantidad }} × ${{ item.precio_unitario|intcomma }}</p>
+            </div>
+            <span class="text-sm font-semibold text-verde">${{ item.subtotal|intcomma }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="flex items-center justify-between mt-4 pt-4 border-t border-verde/10">
+          <div>
+            <span class="font-bold text-verde text-lg">${{ pedido.total|intcomma }}</span>
+            {% if pedido.notas %}
+            <p class="text-xs text-verde/50 mt-0.5">📝 {{ pedido.notas }}</p>
+            {% endif %}
+          </div>
+          <a href="{% url 'orders:descargar_pdf' pedido.id %}"
+             class="px-3 py-1.5 text-xs border border-verde/20 text-verde rounded-xl hover:bg-verde/5 transition-colors">
+            📄 PDF
+          </a>
+        </div>
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="text-center py-20 bg-white rounded-2xl border border-verde/10">
+    <p class="text-5xl mb-4">📭</p>
+    <h2 class="font-display text-xl text-verde mb-2">Sin pedidos</h2>
+    <p class="text-verde/60">No hay pedidos que coincidan con los filtros aplicados.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

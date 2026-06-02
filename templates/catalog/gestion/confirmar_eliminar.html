@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block titulo %}Eliminar Producto | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-4 py-16 sm:px-6">
+  <div class="bg-white rounded-2xl border border-red-200 shadow-sm p-8 text-center">
+    <div class="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+      <span class="text-3xl">⚠️</span>
+    </div>
+    <h1 class="font-display text-2xl font-bold text-verde-dark mb-2">¿Eliminar producto?</h1>
+    <p class="text-verde/60 mb-6">
+      Esta acción no se puede deshacer. Se eliminará <strong class="text-verde-dark">{{ object.nombre }}</strong> permanentemente.
+    </p>
+    <form method="POST" class="flex gap-3">
+      {% csrf_token %}
+      <a href="{% url 'catalog:gestion' %}"
+         class="flex-1 py-3 border border-verde/20 text-verde font-medium rounded-2xl hover:bg-verde/5 transition-colors text-center">
+        Cancelar
+      </a>
+      <button type="submit"
+              class="flex-1 py-3 bg-red-500 text-white font-semibold rounded-2xl hover:bg-red-600 transition-colors">
+        Sí, eliminar
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

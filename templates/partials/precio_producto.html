@@ -1,0 +1,14 @@
+{% load humanize %}
+{% with pct=producto.descuento_activo_pct %}
+  {% if pct %}
+    <div class="flex flex-col">
+      <span class="text-verde/40 line-through text-xs leading-tight">${{ producto.precio|intcomma }}</span>
+      <span class="font-bold text-verde {{ tamano|default:'text-base' }}">${{ producto.precio_final|intcomma }}</span>
+    </div>
+    <span class="inline-block bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full leading-tight">
+      −{{ pct }}%
+    </span>
+  {% else %}
+    <span class="font-bold text-verde {{ tamano|default:'text-base' }}">${{ producto.precio|intcomma }}</span>
+  {% endif %}
+{% endwith %}

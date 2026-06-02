@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}¡Pago exitoso! | Cesta Mágica{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+  <div class="bg-white rounded-3xl shadow-xl border border-verde/10 p-10 max-w-md w-full text-center">
+
+    <!-- Ícono éxito -->
+    <div class="w-20 h-20 bg-verde/10 rounded-full flex items-center justify-center mx-auto mb-6">
+      <span class="text-4xl">✅</span>
+    </div>
+
+    <h1 class="font-display text-3xl font-bold text-verde mb-2">¡Pago exitoso!</h1>
+    <p class="text-verde/60 mb-6">Tu pedido ha sido confirmado.</p>
+
+    <div class="bg-crema rounded-2xl p-4 mb-6 space-y-2 text-left">
+      <div class="flex justify-between text-sm">
+        <span class="text-verde/60">Código de pedido</span>
+        <span class="font-mono font-bold text-verde">{{ pedido.codigo_pedido }}</span>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span class="text-verde/60">Total pagado</span>
+        <span class="font-bold text-verde">${{ pedido.total|intcomma }}</span>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span class="text-verde/60">Método de retiro</span>
+        <span class="font-medium text-verde-dark">{{ pedido.get_metodo_retiro_display }}</span>
+      </div>
+      {% if pedido.cupon %}
+      <div class="flex justify-between text-sm">
+        <span class="text-verde/60">Cupón aplicado</span>
+        <span class="font-medium text-verde">
+          {{ pedido.cupon.codigo }}
+          {% if pedido.descuento %} (−${{ pedido.descuento|intcomma }}){% endif %}
+          {% if pedido.cupon.tipo == 'envio_gratis' %} · Envío gratis{% endif %}
+        </span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <a href="{% url 'orders:descargar_pdf' pedido.id %}"
+         class="flex items-center justify-center gap-2 px-6 py-3 border border-verde/20 text-verde font-medium rounded-2xl hover:bg-verde/5 transition-colors">
+        📄 Descargar comprobante PDF
+      </a>
+      <a href="{% url 'catalog:productos' %}"
+         class="px-6 py-3 bg-verde text-white font-semibold rounded-2xl hover:bg-verde-dark transition-colors shadow-md">
+        Seguir comprando →
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
